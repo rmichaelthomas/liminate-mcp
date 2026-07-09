@@ -27,7 +27,7 @@ Five tools run entirely on your machine, against the local `liminate` interprete
 | `explain_clause` | free | Plain-English explanation per clause: verb, condition, rationale, temporal window, exception. |
 | `draft_agreement` | free | Assemble an Agreement from structured rules, or return a vendored template. Always validates its own output. |
 | `test_agreement` | free | Run an Agreement against sample evidence; returns a decision (`blocked` / `incomplete` / `needs_review` / `passed`). |
-| `list_templates` | free | The four vendored Agreement templates (quarterly earnings brief, publication review, student assignment review, vendor invoice review). A fifth platform template, EDGAR revenue check, is excluded pending a rewrite to use the interpreter's arithmetic operators natively instead of platform-side derived evidence. |
+| `list_templates` | free | The five vendored Agreement templates: EDGAR revenue check, quarterly earnings brief, publication review, student assignment review, vendor invoice review. |
 
 One tool calls the platform:
 
