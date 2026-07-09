@@ -126,19 +126,19 @@ def test_test_agreement_incomplete_missing_evidence():
 # ── list_templates ───────────────────────────────────────────────────────
 
 
-def test_list_templates_returns_four_known_ids():
+def test_list_templates_returns_five_known_ids():
     result = it.list_templates()
     ids = sorted(t["id"] for t in result["templates"])
     assert ids == sorted(
         [
+            "edgar_revenue_check",
             "quarterly_earnings_brief",
             "publication_review",
             "student_assignment_review",
             "vendor_invoice_review",
         ]
     )
-    assert len(result["templates"]) == 4
-    assert "edgar_revenue_check" not in ids
+    assert len(result["templates"]) == 5
 
 
 # ── draft_agreement ──────────────────────────────────────────────────────
