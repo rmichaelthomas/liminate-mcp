@@ -338,18 +338,93 @@ def test_agreement(source: str, evidence: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_templates() -> dict[str, Any]:
-    """Return the four vendored Liminate Agreement templates."""
+    """Return the five vendored Liminate Agreement templates."""
     return {"templates": _templates.get_templates()}
+
+
+# The Seshat-enforced action vocabulary (the _enforce()-gated MCP tools in
+# seshat-app/mcp_server.py SHA 1843fd5). Listed for the drafting agent's
+# guidance; unknown actions are NOT rejected (forward-compatibility — a future
+# Seshat version may add a ninth action).
+_SESHAT_ACTIONS = (
+    "start_project",
+    "stop_project",
+    "start_group",
+    "stop_group",
+    "register_project",
+    "stop_orphan",
+    "set_secret",
+    "set_project_override",
+)
+
+_SESHAT_EFFECTS = {"permit", "forbid"}
+
+
+def _compose_seshat_rule(rule: dict[str, Any]) -> str:
+    """Compose one Seshat-idiom rule dict into a Liminate line in the
+    actor/action/scope fact model:
+
+        <permit|forbid> actor is "<actor>" and action is "<action>"
+            [and scope is "<scope>"] [because "<reason>"]
+
+    Mirrors the AGREEMENT_STARTER idiom in seshat-app/cli.py (SHA 00b42f5):
+    because is omitted unless a reason is supplied. Raises AssemblerError on a
+    missing/invalid effect, actor, or action.
+    """
+    from . import assembler as _assembler
+
+    effect = rule.get("effect")
+    if effect not in _SESHAT_EFFECTS:
+        raise _assembler.AssemblerError(
+            f"Invalid effect {effect!r}: must be one of {sorted(_SESHAT_EFFECTS)}."
+        )
+    actor = rule.get("actor")
+    if not actor or not isinstance(actor, str):
+        raise _assembler.AssemblerError("Seshat rule is missing a required 'actor' string.")
+    action = rule.get("action")
+    if not action or not isinstance(action, str):
+        raise _assembler.AssemblerError("Seshat rule is missing a required 'action' string.")
+
+    parts = [effect, f'actor is "{_assembler._quote(actor)}"', "and", f'action is "{_assembler._quote(action)}"']
+
+    scope = rule.get("scope")
+    if scope:
+        if not isinstance(scope, str):
+            raise _assembler.AssemblerError("Seshat rule 'scope' must be a string when present.")
+        parts.extend(["and", f'scope is "{_assembler._quote(scope)}"'])
+
+    reason = rule.get("reason")
+    if reason:
+        parts.append(f'because "{_assembler._quote(str(reason))}"')
+
+    return " ".join(parts)
+
+
+def _compose_seshat_agreement(rules: list[dict[str, Any]]) -> str:
+    """Compose a full Seshat-idiom Agreement from a list of Seshat rule dicts."""
+    return "\n".join(_compose_seshat_rule(rule) for rule in rules)
 
 
 def draft_agreement(
     rules: list[dict[str, Any]] | None = None,
     about: str | None = None,
     template_id: str | None = None,
+    template_type: str = "general",
 ) -> dict[str, Any]:
     """Assemble a Liminate Agreement from structured rules, or return a
     vendored template by id. Always validates the drafted source before
-    returning (§10 invariant 5: the interpreter is the trust root)."""
+    returning (§10 invariant 5: the interpreter is the trust root).
+
+    template_type="general" (default): general-purpose Liminate. `rules` are
+    {verb, condition, reason?, unless?, starting?, until?} dicts composed via
+    the assembler, or use `template_id` for a vendored template.
+
+    template_type="seshat": Seshat's agent-permission idiom. `rules` are
+    {effect, actor, action, scope?, reason?} dicts composed into
+    `<permit|forbid> actor is "..." and action is "..."` lines. Known actions:
+    start_project, stop_project, start_group, stop_group, register_project,
+    stop_orphan, set_secret, set_project_override (unknown actions are allowed).
+    """
     from . import assembler as _assembler
 
     if template_id is not None:
@@ -357,11 +432,22 @@ def draft_agreement(
         if template is None:
             return {"source": None, "validation": None, "error": f"Unknown template_id: {template_id!r}"}
         source = template["agreement"]
-    else:
+    elif template_type == "seshat":
+        try:
+            source = _compose_seshat_agreement(rules or [])
+        except _assembler.AssemblerError as exc:
+            return {"source": None, "validation": None, "error": str(exc)}
+    elif template_type == "general":
         try:
             source = _assembler.compose_agreement(rules or [], about=about)
         except _assembler.AssemblerError as exc:
             return {"source": None, "validation": None, "error": str(exc)}
+    else:
+        return {
+            "source": None,
+            "validation": None,
+            "error": f"Unknown template_type: {template_type!r} (expected 'general' or 'seshat').",
+        }
 
     validation = validate_agreement(source)
     return {"source": source, "validation": validation}

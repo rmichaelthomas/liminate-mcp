@@ -37,12 +37,23 @@ def draft_agreement(
     rules: list[dict] | None = None,
     about: str | None = None,
     template_id: str | None = None,
+    template_type: str = "general",
 ) -> dict:
-    """Assemble a Liminate Agreement from structured rules (verb/condition/
-    reason/unless/starting/until), or return a vendored template by
-    template_id. Always validates the drafted source against the interpreter
-    before returning — never claims a draft is valid without confirming it."""
-    return interpreter_tools.draft_agreement(rules=rules, about=about, template_id=template_id)
+    """Assemble a Liminate Agreement and validate it against the interpreter
+    before returning (never claims a draft is valid without confirming it).
+
+    template_type="general" (default): rules are {verb, condition, reason?,
+    unless?, starting?, until?}, or pass template_id for a vendored template.
+
+    template_type="seshat": Seshat's agent-permission idiom. rules are
+    {effect: permit|forbid, actor, action, scope?, reason?}, composed into
+    `permit actor is "..." and action is "..."` lines. Use this to help a user
+    author ~/.seshat/agreement.limn. Known actions: start_project, stop_project,
+    start_group, stop_group, register_project, stop_orphan, set_secret,
+    set_project_override."""
+    return interpreter_tools.draft_agreement(
+        rules=rules, about=about, template_id=template_id, template_type=template_type
+    )
 
 
 @mcp.tool()
@@ -55,7 +66,7 @@ def test_agreement(source: str, evidence: dict) -> dict:
 
 @mcp.tool()
 def list_templates() -> dict:
-    """List the four vendored Liminate Agreement templates (id, name,
+    """List the five vendored Liminate Agreement templates (id, name,
     purpose, agreement source, and sample evidence)."""
     return interpreter_tools.list_templates()
 
@@ -69,6 +80,16 @@ def translate(source_kind: str, text: str | None = None, url: str | None = None)
     and warn them to review the draft before installing it — it controls
     what agents can do on their machine."""
     return translate_client.translate(source_kind=source_kind, text=text, url=url)
+
+
+@mcp.tool()
+def revalidate(draft_limn: str, translation_id: str | None = None) -> dict:
+    """FREE — re-check an edited Liminate Agreement draft's fidelity via the
+    liminate.dev Phase-B endpoint. Runs the interpreter and returns the updated
+    fidelity manifest with no LLM call and no credit spend; requires no API key.
+    Use after editing a translated draft to confirm it still parses without
+    paying for a fresh translation."""
+    return translate_client.revalidate(draft_limn=draft_limn, translation_id=translation_id)
 
 
 def main() -> None:
