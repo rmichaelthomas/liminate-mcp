@@ -174,3 +174,67 @@ def test_draft_agreement_unknown_template_id():
     result = it.draft_agreement(template_id="does_not_exist")
     assert result["source"] is None
     assert "error" in result
+
+
+# ── draft_agreement: Seshat mode ──────────────────────────────────────────
+
+
+def test_draft_agreement_seshat_basic_rule():
+    result = it.draft_agreement(
+        template_type="seshat",
+        rules=[{"effect": "permit", "actor": "claude-code", "action": "start_project"}],
+    )
+    assert result["source"] == 'permit actor is "claude-code" and action is "start_project"'
+    assert result["validation"]["valid"] is True
+
+
+def test_draft_agreement_seshat_scope_and_reason():
+    result = it.draft_agreement(
+        template_type="seshat",
+        rules=[
+            {
+                "effect": "forbid",
+                "actor": "claude-code",
+                "action": "stop_orphan",
+                "scope": "prod",
+                "reason": "orphans stay in the dashboard",
+            }
+        ],
+    )
+    assert result["source"] == (
+        'forbid actor is "claude-code" and action is "stop_orphan" '
+        'and scope is "prod" because "orphans stay in the dashboard"'
+    )
+    assert result["validation"]["valid"] is True
+
+
+def test_draft_agreement_seshat_rejects_bad_effect():
+    result = it.draft_agreement(
+        template_type="seshat",
+        rules=[{"effect": "require", "actor": "claude-code", "action": "start_project"}],
+    )
+    assert result["source"] is None
+    assert "error" in result
+
+
+def test_draft_agreement_seshat_allows_unknown_action():
+    result = it.draft_agreement(
+        template_type="seshat",
+        rules=[{"effect": "permit", "actor": "claude-code", "action": "restart_universe"}],
+    )
+    assert result["source"] == 'permit actor is "claude-code" and action is "restart_universe"'
+    assert result["validation"]["valid"] is True
+
+
+def test_draft_agreement_general_path_unchanged_with_new_signature():
+    result = it.draft_agreement(
+        rules=[
+            {
+                "verb": "forbid",
+                "condition": 'action is equal to "set_secret"',
+                "reason": "manual",
+            }
+        ]
+    )
+    assert result["validation"]["valid"] is True
+    assert 'forbid action is equal to "set_secret" because "manual"' == result["source"]
