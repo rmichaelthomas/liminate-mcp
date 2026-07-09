@@ -3,21 +3,50 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-# Vendored verbatim from liminate-dev/app/agreement_templates.py (blob SHA
-# 9971901). The `agreement` and `sample_evidence` fields must stay
-# byte-identical to that source — do not edit them here.
+# Vendored from liminate-dev/app/agreement_templates.py. The four original
+# templates' `agreement` and `sample_evidence` fields stay byte-identical to
+# that source. The edgar_revenue_check template was rewritten natively
+# (TI-Q6h) and is authoritative here; the liminate-dev copy was updated in
+# the same build.
 #
-# NOTE: the source module's fifth template, `edgar_revenue_check`, is
-# deliberately excluded here. It predates the interpreter's arithmetic
-# operators (plus/minus/multiplied_by/divided_by) and its tolerance-band
-# and derived-flag logic is computed in platform Python
-# (app.agreements._add_derived_evidence) rather than expressed in Liminate
-# itself — reproducing that derivation was out of scope for this package's
-# helper-reproduction list (§10 invariant 4), and it would silently fail
-# test_agreement's sample_evidence round trip. Deferred to a follow-up that
-# rewrites the template natively; not shipped in v1.0.
+# NOTE: the edgar_revenue_check template was excluded from v1.0 because its
+# tolerance-band logic was computed in platform Python rather than in Liminate.
+# Restored in this version using native interpreter arithmetic
+# (remember ... with filing-revenue multiplied by 0.99). The Python derivation
+# scaffolding (_add_derived_evidence) has been removed from liminate-dev.
+# See TI-Q6h.
 
 AGREEMENT_TEMPLATES: list[dict[str, Any]] = [
+    {
+        "id": "edgar_revenue_check",
+        "name": "EDGAR Revenue Check",
+        "purpose": (
+            "For reviewing AI-generated public-company financial claims "
+            "against SEC filing evidence."
+        ),
+        "agreement": """remember a string called agreement-purpose with "EDGAR revenue check"
+remember a number called filing-revenue-lower-bound with filing-revenue multiplied by 0.99
+remember a number called filing-revenue-upper-bound with filing-revenue multiplied by 1.01
+require evidence-source is equal to "EDGAR" because "public company figures need primary evidence"
+require filing-type is equal to "10-K" because "annual revenue must come from annual filings"
+require fiscal-year is equal to request-year because "stale numbers are misleading"
+require reported-revenue is above filing-revenue-lower-bound because "rounding tolerance applies"
+require reported-revenue is below filing-revenue-upper-bound because "rounding tolerance applies"
+forbid citation is equal to "missing" because "all claims require citation"
+forbid company-entity is equal to "ambiguous" because "entity mismatch creates misbinding"
+permit final-answer is equal to "ready" because "all EDGAR revenue evidence is present" """,
+        "sample_evidence": {
+            "source": "EDGAR",
+            "filing_type": "10-K",
+            "fiscal_year": "2024",
+            "request_year": "2024",
+            "reported_revenue": 245122000000,
+            "filing_revenue": 245122000000,
+            "citation": "present",
+            "company_entity": "Apple Inc.",
+            "final_answer": "ready",
+        },
+    },
     {
         "id": "quarterly_earnings_brief",
         "name": "Quarterly Earnings Brief",
