@@ -2,7 +2,7 @@
 
 Help your AI agent author the Agreements that govern it.
 
-*Part of the Liminate family — trust infrastructure for autonomous AI, built on a [62-word prose-as-syntax language](https://github.com/rmichaelthomas/liminate).*
+*Part of the Liminate family — trust infrastructure for autonomous AI, built on a [61-word prose-as-syntax language](https://github.com/rmichaelthomas/liminate).*
 
 `liminate-mcp` is a standalone MCP server that lets AI agents validate, explain, draft, and test Liminate Agreements — and translate compliance documents into Agreement drafts via the Liminate platform. It never installs an Agreement. Installation onto an enforcement surface (like `~/.seshat/agreement.limn`) is always a human or Seshat-governed action, never this server's.
 
@@ -11,7 +11,7 @@ Help your AI agent author the Agreements that govern it.
 | | Repo | What it does |
 |---|---|---|
 | | [seshat-app](https://github.com/rmichaelthomas/seshat-app) | Local agent harness. Enforces Agreements deny-by-default. |
-| | [liminate](https://github.com/rmichaelthomas/liminate) | The language and interpreter. 62 words, deterministic execution, domain packs. |
+| | [liminate](https://github.com/rmichaelthomas/liminate) | The language and interpreter. 61 words, deterministic execution, domain packs. |
 | | [liminate-invariant](https://github.com/rmichaelthomas/liminate-invariant) | Semantic verification harness. Deterministic claim-verification correction loop. |
 | **← this repo** | [**liminate-mcp**](https://github.com/rmichaelthomas/liminate-mcp) | **Authoring MCP server. Helps an agent write the Agreements that govern it.** |
 
